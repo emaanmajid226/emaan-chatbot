@@ -1,0 +1,344 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0d0f; --surface: #141416; --surface2: #1c1c1f; --surface3: #242428;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f0; --text2: #888890; --text3: #555560;
+    --accent: #5b6ef5; --accent2: #3d4fd4; --accent-glow: rgba(91,110,245,0.15);
+    --user-bubble: #1e2045; --bot-bubble: #1c1c1f;
+    --danger: #e05252; --success: #4caf82;
+    --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
+  }
+  #sr-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+  #app { display: flex; height: 580px; background: var(--bg); font-family: var(--font); border-radius: 14px; overflow: hidden; border: 1px solid var(--border2); }
+  #sidebar { width: 220px; min-width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  #sidebar-header { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
+  .logo { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .logo-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 14px; height: 14px; }
+  .logo-name { font-size: 13px; font-weight: 500; color: var(--text); letter-spacing: -0.2px; }
+  .logo-tag { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+  #new-chat-btn { width: 100%; padding: 8px 10px; background: var(--surface3); border: 1px solid var(--border2); border-radius: 8px; color: var(--text2); font-family: var(--font); font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: all 0.15s; }
+  #new-chat-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  #sessions-label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.8px; text-transform: uppercase; padding: 14px 16px 6px; }
+  #sessions-list { flex: 1; overflow-y: auto; padding: 4px 8px; scrollbar-width: thin; scrollbar-color: var(--surface3) transparent; }
+  .session-item { padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: background 0.12s; margin-bottom: 2px; position: relative; }
+  .session-item:hover { background: var(--surface3); }
+  .session-item.active { background: var(--accent-glow); border: 1px solid rgba(91,110,245,0.25); }
+  .session-title { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+  .session-time { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: var(--mono); }
+  .session-delete { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text3); cursor: pointer; display: none; font-size: 14px; padding: 2px 4px; border-radius: 4px; }
+  .session-item:hover .session-delete { display: block; }
+  .session-delete:hover { color: var(--danger); background: rgba(224,82,82,0.1); }
+  #sidebar-footer { border-top: 1px solid var(--border); padding: 12px 16px; }
+  .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--success); margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .status-text { font-size: 11px; color: var(--text3); }
+  #chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: var(--surface); }
+  .agent-avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #8c6ef5); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: #fff; flex-shrink: 0; }
+  .agent-info { flex: 1; }
+  .agent-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .agent-role { font-size: 11px; color: var(--text3); }
+  .header-actions { display: flex; gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; background: none; border: 1px solid var(--border); border-radius: 7px; color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.12s; }
+  .icon-btn:hover { background: var(--surface3); color: var(--text); border-color: var(--border2); }
+  .icon-btn svg { width: 14px; height: 14px; }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; scrollbar-width: thin; scrollbar-color: var(--surface3) transparent; }
+  .msg-row { display: flex; gap: 10px; align-items: flex-end; animation: fadeUp 0.25s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-row.user { flex-direction: row-reverse; }
+  .msg-avatar { width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; }
+  .bot-av { background: var(--accent); color: #fff; }
+  .user-av { background: var(--surface3); color: var(--text2); }
+  .msg-content { max-width: 72%; position: relative; }
+  .msg-row.user .msg-content { display: flex; flex-direction: column; align-items: flex-end; }
+  .bubble { padding: 11px 14px; border-radius: 14px; font-size: 13px; line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .bot-bubble { background: var(--bot-bubble); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .user-bubble { background: var(--user-bubble); border: 1px solid rgba(91,110,245,0.25); border-bottom-right-radius: 4px; }
+  .msg-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; padding: 0 2px; }
+  .msg-time { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+  .copy-btn { background: none; border: none; cursor: pointer; color: var(--text3); padding: 2px 5px; border-radius: 5px; font-size: 10px; display: flex; align-items: center; gap: 4px; transition: all 0.12s; font-family: var(--mono); }
+  .copy-btn:hover { color: var(--text2); background: var(--surface3); }
+  .copy-btn.copied { color: var(--success); }
+  .copy-btn svg { width: 11px; height: 11px; }
+  #typing-indicator { display: none; align-items: flex-end; gap: 10px; animation: fadeUp 0.2s ease; }
+  #typing-indicator.visible { display: flex; }
+  .typing-bubble { background: var(--bot-bubble); border: 1px solid var(--border); border-bottom-left-radius: 4px; border-radius: 14px; padding: 11px 16px; display: flex; align-items: center; gap: 4px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text3); animation: bounce 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.4; } 40% { transform: translateY(-5px); opacity: 1; } }
+  #input-area { padding: 14px 20px 16px; border-top: 1px solid var(--border); background: var(--surface); }
+  #input-row { display: flex; gap: 8px; align-items: flex-end; background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px; padding: 8px 8px 8px 14px; transition: border-color 0.15s; }
+  #input-row:focus-within { border-color: rgba(91,110,245,0.5); box-shadow: 0 0 0 3px var(--accent-glow); }
+  #msg-input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-family: var(--font); font-size: 13px; resize: none; max-height: 100px; line-height: 1.5; scrollbar-width: thin; }
+  #msg-input::placeholder { color: var(--text3); }
+  #send-btn { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s; }
+  #send-btn:hover:not(:disabled) { background: var(--accent2); transform: scale(1.04); }
+  #send-btn:disabled { background: var(--surface3); cursor: not-allowed; }
+  #send-btn svg { width: 14px; height: 14px; }
+  #input-hint { font-size: 10px; color: var(--text3); text-align: center; margin-top: 8px; font-family: var(--mono); }
+  .welcome-msg { text-align: center; padding: 24px 16px; color: var(--text3); }
+  .welcome-icon { width: 44px; height: 44px; border-radius: 14px; background: var(--accent-glow); border: 1px solid rgba(91,110,245,0.2); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; }
+  .welcome-msg h3 { font-size: 14px; color: var(--text2); font-weight: 500; margin-bottom: 6px; }
+  .welcome-msg p { font-size: 12px; line-height: 1.6; }
+  .quick-chips { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin-top: 14px; }
+  .chip { padding: 6px 12px; border: 1px solid var(--border2); border-radius: 20px; font-size: 11px; color: var(--text2); cursor: pointer; background: var(--surface2); transition: all 0.12s; }
+  .chip:hover { background: var(--accent-glow); border-color: rgba(91,110,245,0.3); color: var(--text); }
+  .empty-sidebar { text-align: center; padding: 20px 10px; color: var(--text3); font-size: 11px; }
+</style>
+
+<h2 id="sr-title" class="sr-only">EmaanAI customer support chatbot</h2>
+
+<div id="app">
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7 1.5C7 1.5 2 4 2 7.5C2 9.5 3.5 11.5 7 12.5C10.5 11.5 12 9.5 12 7.5C12 4 7 1.5 7 1.5Z" fill="white" fill-opacity="0.9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-name">EmaanAI</div>
+          <div class="logo-tag">Support v2.0</div>
+        </div>
+      </div>
+      <button id="new-chat-btn" onclick="newSession()">
+        <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 2V12M2 7H12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        New conversation
+      </button>
+    </div>
+    <div id="sessions-label">History</div>
+    <div id="sessions-list"></div>
+    <div id="sidebar-footer">
+      <span class="status-dot"></span>
+      <span class="status-text">EmaanAI online</span>
+    </div>
+  </div>
+
+  <div id="chat-area">
+    <div id="chat-header">
+      <div class="agent-avatar">EA</div>
+      <div class="agent-info">
+        <div class="agent-name">EmaanAI Assistant</div>
+        <div class="agent-role">Powered by Claude · Always here to help</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" title="Clear chat" onclick="clearCurrentChat()">
+          <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 4H12M5 4V3H9V4M5.5 6.5L5.5 10.5M8.5 6.5L8.5 10.5M3 4L3.5 11.5H10.5L11 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="messages">
+      <div class="welcome-msg" id="welcome">
+        <div class="welcome-icon">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 2C5.58 2 2 5.58 2 10s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 9.5c-2.08 0-3.92-1.04-5.04-2.63C5.8 11.16 7.8 10.5 10 10.5c2.2 0 4.2.66 5.04 1.87C13.92 13.96 12.08 15 10 15z" fill="#5b6ef5" opacity="0.8"/>
+          </svg>
+        </div>
+        <h3>Welcome to EmaanAI Support!</h3>
+        <p>Hi! I'm your EmaanAI assistant. How can I help you today?</p>
+        <div class="quick-chips">
+          <div class="chip" onclick="quickSend('Track my order')">Track my order</div>
+          <div class="chip" onclick="quickSend('Request a refund')">Request a refund</div>
+          <div class="chip" onclick="quickSend('Reset my password')">Reset my password</div>
+          <div class="chip" onclick="quickSend('Talk to a human agent')">Talk to a human</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="typing-indicator">
+      <div class="msg-avatar bot-av">EA</div>
+      <div class="typing-bubble">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+
+    <div id="input-area">
+      <div id="input-row">
+        <textarea id="msg-input" rows="1" placeholder="Type your message..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button id="send-btn" onclick="sendMessage()" title="Send">
+          <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 7L2 2L5 7L2 12L12 7Z" fill="white"/>
+          </svg>
+        </button>
+      </div>
+      <div id="input-hint">Enter to send · Shift+Enter for newline</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SYSTEM_PROMPT = `You are a friendly and professional customer support agent for EmaanAI. Your name is Emaan. You help customers with:
+- Order tracking and shipping questions
+- Returns and refunds
+- Account and billing issues
+- Password resets and account access
+- Technical troubleshooting
+- General product questions
+
+Guidelines:
+- Be concise but warm. Keep responses under 150 words unless the issue is complex.
+- Always introduce yourself as "Emaan from EmaanAI Support" on the first message.
+- When you need info (like an order number), ask for it clearly.
+- If you cannot resolve an issue, offer to escalate to a human agent.
+- Never promise specific timeframes you cannot guarantee.
+- Use line breaks to keep responses readable.`;
+
+  let sessions = [], activeSessionId = null;
+
+  function genId() { return Math.random().toString(36).slice(2,9); }
+  function now() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+  function todayLabel() { return new Date().toLocaleDateString([],{month:'short',day:'numeric'}); }
+
+  function newSession() {
+    const id = genId();
+    sessions.unshift({ id, title: 'New conversation', time: todayLabel(), messages: [] });
+    activeSessionId = id;
+    renderSessions(); renderMessages();
+  }
+
+  function getSession() { return sessions.find(s => s.id === activeSessionId); }
+
+  function switchSession(id) { activeSessionId = id; renderSessions(); renderMessages(); }
+
+  function deleteSession(id, e) {
+    e.stopPropagation();
+    sessions = sessions.filter(s => s.id !== id);
+    if (activeSessionId === id) {
+      activeSessionId = sessions.length ? sessions[0].id : null;
+      renderMessages();
+    }
+    renderSessions();
+  }
+
+  function clearCurrentChat() {
+    const s = getSession();
+    if (s) { s.messages = []; renderMessages(); }
+  }
+
+  function renderSessions() {
+    const list = document.getElementById('sessions-list');
+    if (!sessions.length) { list.innerHTML = '<div class="empty-sidebar">No conversations yet</div>'; return; }
+    list.innerHTML = sessions.map(s => `
+      <div class="session-item ${s.id===activeSessionId?'active':''}" onclick="switchSession('${s.id}')">
+        <div class="session-title">${s.title}</div>
+        <div class="session-time">${s.time}</div>
+        <button class="session-delete" onclick="deleteSession('${s.id}',event)">×</button>
+      </div>`).join('');
+  }
+
+  function getWelcomeHTML() {
+    return `<div class="welcome-msg" id="welcome"><div class="welcome-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 2C5.58 2 2 5.58 2 10s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm0 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 9.5c-2.08 0-3.92-1.04-5.04-2.63C5.8 11.16 7.8 10.5 10 10.5c2.2 0 4.2.66 5.04 1.87C13.92 13.96 12.08 15 10 15z" fill="#5b6ef5" opacity="0.8"/></svg></div><h3>Welcome to EmaanAI Support!</h3><p>Hi! I'm your EmaanAI assistant. How can I help you today?</p><div class="quick-chips"><div class="chip" onclick="quickSend('Track my order')">Track my order</div><div class="chip" onclick="quickSend('Request a refund')">Request a refund</div><div class="chip" onclick="quickSend('Reset my password')">Reset my password</div><div class="chip" onclick="quickSend('Talk to a human agent')">Talk to a human</div></div></div>`;
+  }
+
+  function renderMessages() {
+    const s = getSession();
+    const msgs = s ? s.messages : [];
+    const container = document.getElementById('messages');
+    if (!msgs.length) { container.innerHTML = getWelcomeHTML(); return; }
+    container.innerHTML = msgs.map((m,i) => buildBubble(m,i)).join('');
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function buildBubble(m, i) {
+    const isUser = m.role === 'user';
+    return `<div class="msg-row ${isUser?'user':''}">
+      <div class="msg-avatar ${isUser?'user-av':'bot-av'}">${isUser?'U':'EA'}</div>
+      <div class="msg-content">
+        <div class="bubble ${isUser?'user-bubble':'bot-bubble'}">${escHtml(m.content)}</div>
+        <div class="msg-meta">
+          <span class="msg-time">${m.time}</span>
+          <button class="copy-btn" onclick="copyMsg(this,${i})">
+            <svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M8 4V3C8 2.45 7.55 2 7 2H2C1.45 2 1 2.45 1 3V8C1 8.55 1.45 9 2 9H3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function escHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+
+  function addMessage(role, content) {
+    const s = getSession();
+    if (!s) return;
+    s.messages.push({ role, content, time: now() });
+    if (role === 'user' && s.messages.length === 1) {
+      s.title = content.slice(0,32) + (content.length>32?'…':'');
+      renderSessions();
+    }
+    renderMessages();
+  }
+
+  function copyMsg(btn, idx) {
+    const s = getSession();
+    if (!s) return;
+    navigator.clipboard.writeText(s.messages[idx].content).then(() => {
+      btn.classList.add('copied');
+      btn.innerHTML = `<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 6L5 9L10 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Copied!`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M8 4V3C8 2.45 7.55 2 7 2H2C1.45 2 1 2.45 1 3V8C1 8.55 1.45 9 2 9H3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> Copy`;
+      }, 1800);
+    });
+  }
+
+  function showTyping(v) {
+    document.getElementById('typing-indicator').className = v ? 'visible' : '';
+    const msgs = document.getElementById('messages');
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  async function sendMessage(text) {
+    const input = document.getElementById('msg-input');
+    const userText = (text || input.value).trim();
+    if (!userText) return;
+    if (!activeSessionId) newSession();
+    input.value = '';
+    autoResize(input);
+    document.getElementById('send-btn').disabled = true;
+    const w = document.getElementById('welcome');
+    if (w) w.style.display = 'none';
+    addMessage('user', userText);
+    showTyping(true);
+    const s = getSession();
+    const history = s.messages.slice(0,-1).map(m => ({ role: m.role, content: m.content }));
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: SYSTEM_PROMPT,
+          messages: [...history, { role: 'user', content: userText }]
+        })
+      });
+      const data = await res.json();
+      const reply = data.content?.map(b => b.text||'').join('') || 'Sorry, I ran into an issue. Please try again.';
+      showTyping(false);
+      addMessage('assistant', reply);
+    } catch(e) {
+      showTyping(false);
+      addMessage('assistant', 'Something went wrong. Please check your connection and try again.');
+    }
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('msg-input').focus();
+  }
+
+  function quickSend(t) { sendMessage(t); }
+  function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+  function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px'; }
+
+  newSession();
+</script>
